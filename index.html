@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Amigo Chocolate</title>
+<style>
+:root{--bg:#fbf5ef;--card:#fff;--ink:#3b2418;--muted:#8a6f60;--accent:#7b3f21;--accent-ink:#fff;--line:#e8d9cc;--chip:#f3e6da;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d130e;--card:#2a1c15;--ink:#f6e9dd;--muted:#bfa392;--accent:#d8935f;--accent-ink:#1d130e;--line:#4a3427;--chip:#3a281d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1d130e;--card:#2a1c15;--ink:#f6e9dd;--muted:#bfa392;--accent:#d8935f;--accent-ink:#1d130e;--line:#4a3427;--chip:#3a281d;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5}
+main{max-width:480px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:28px;margin:8px 0 4px}
+p.sub{color:var(--muted);margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px}
+.row{display:flex;gap:8px;align-items:center}
+input{flex:1;min-width:0;width:100%;font:inherit;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+button,a.btn{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:12px 16px;background:var(--accent);color:var(--accent-ink);font-weight:600;text-decoration:none;display:block;text-align:center;width:100%}
+.row button{width:auto}
+.ghost{background:var(--chip)!important;color:var(--ink)!important}
+button:disabled{opacity:.45;cursor:not-allowed}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.chip{background:var(--chip);border-radius:999px;padding:6px 8px 6px 14px;display:flex;align-items:center;gap:6px}
+.chip button{padding:0 8px;background:none;color:var(--muted);font-size:18px;line-height:1.2;width:auto}
+.names{display:grid;gap:8px}
+.names button{text-align:left;background:var(--chip);color:var(--ink)}
+.person{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.person:last-child{border-bottom:0}
+.person .acts{display:flex;gap:6px;flex-shrink:0}
+.person .acts button,.person .acts a.btn{width:auto;padding:8px 12px;font-size:14px}
+.big{font-size:32px;font-weight:700;text-align:center;margin:16px 0;color:var(--accent);overflow-wrap:anywhere}
+.center{text-align:center}
+.hint{color:var(--muted);font-size:14px}
+.hidden{display:none}
+.stack{display:grid;gap:8px;margin-top:12px}
+</style>
+</head>
+<body>
+<main>
+  <h1>🍫 Amigo Chocolate</h1>
+
+  <section id="setup" class="hidden">
+    <p class="sub">Monte a lista e sorteie. Sem cadastro.</p>
+    <div class="card">
+      <div class="row">
+        <input id="nome" type="text" placeholder="Nome do participante" maxlength="30" autocomplete="off">
+        <button id="add">Adicionar</button>
+      </div>
+      <div id="chips" class="chips"></div>
+      <p id="msg" class="hint">Adicione pelo menos 3 pessoas.</p>
+      <button id="sortear" disabled>Sortear e gerar link</button>
+    </div>
+  </section>
+
+  <section id="link" class="hidden">
+    <p class="sub">Sorteio feito! Escolha como enviar.</p>
+    <div class="card">
+      <strong>Opção 1: link único</strong>
+      <p class="hint">Mais prático. Cada pessoa escolhe o próprio nome e o aparelho dela fica travado nele, mas quem quiser trapacear consegue (outro navegador, aba anônima). Funciona na confiança.</p>
+      <input id="url" type="text" readonly>
+      <div class="stack">
+        <button id="copiar">Copiar link</button>
+        <a id="zap" class="btn ghost" target="_blank" rel="noopener">Enviar pelo WhatsApp</a>
+      </div>
+    </div>
+    <div class="card">
+      <strong>Opção 2: um link por pessoa (mais seguro)</strong>
+      <p class="hint">Cada link mostra só o resultado daquela pessoa. Dá mais trabalho, mas ninguém consegue ver o dos outros.</p>
+      <button id="gerarInd" class="ghost">Gerar links individuais</button>
+      <div id="plist"></div>
+    </div>
+    <p id="cmsg" class="hint"></p>
+    <div class="stack"><button id="novo" class="ghost">Começar do zero</button></div>
+  </section>
+
+  <section id="pick" class="hidden">
+    <div class="card">
+      <strong>Quem é você?</strong>
+      <p class="hint">Toque só no seu nome.</p>
+      <div id="names" class="names"></div>
+    </div>
+  </section>
+
+  <section id="confirm" class="card center hidden">
+    <p>Você é <strong id="cnome"></strong>?</p>
+    <p class="hint">Depois de confirmar, este aparelho fica travado no seu nome. Se errou, toque em Voltar.</p>
+    <div class="stack">
+      <button id="sim">Sim, mostrar meu amigo chocolate</button>
+      <button id="nao" class="ghost">Voltar</button>
+    </div>
+  </section>
+
+  <section id="locked" class="card center hidden">
+    <p>Este aparelho está travado em <strong id="lnome"></strong>.</p>
+    <button id="lver">Ver meu amigo chocolate de novo</button>
+  </section>
+
+  <section id="reveal" class="card center hidden">
+    <p class="hint" id="rnome"></p>
+    <p>Você tirou:</p>
+    <div class="big" id="rres"></div>
+    <p>🍫 Capriche no chocolate e não conta pra ninguém!</p>
+    <button id="esconder">Esconder</button>
+  </section>
+
+  <section id="ind" class="card center hidden">
+    <p id="ihello"></p>
+    <div id="iask"><button id="iver">Ver meu amigo chocolate</button></div>
+    <div id="ires" class="hidden">
+      <p>Você tirou:</p>
+      <div class="big" id="inome"></div>
+      <p>🍫 Capriche no chocolate e não conta pra ninguém!</p>
+      <button id="iesc" class="ghost">Esconder</button>
+    </div>
+  </section>
+
+  <section id="bad" class="card center hidden">
+    <p>Link inválido ou incompleto. Peça o link de novo a quem organizou o sorteio.</p>
+  </section>
+</main>
+
+<script>
+(function(){
+  var BASE=location.href.split("#")[0];
+  var nomes=["Kátia","Eloisa","Laura","Laiz","Márcia","Ricardo","Jéssica","Adriano","Gabriel","Luziane","Adriele","Danilo","Fernando","Ivan","Gláucia","Nelson","Sônia","Edneia","Carla","Alexandre","Ana Clara","Mariana (Carla)","Wilma","Reginaldo","Lucimara","Silmira","Mariana","Eloá","Dina","Lucimara (Silmira)","Aylla"];
+  var atual=null, jogo=null, travado=null, chave="", ultimoUrl="", lastN=[], lastP=[];
+  var $=function(id){return document.getElementById(id)};
+  var TELAS=["setup","link","pick","confirm","locked","reveal","ind","bad"];
+  function show(id){TELAS.forEach(function(s){$(s).classList.toggle("hidden",s!==id)})}
+
+  function enc(s){
+    var b=new TextEncoder().encode(s), k=1+Math.floor(Math.random()*254), o=[k];
+    for(var i=0;i<b.length;i++)o.push(b[i]^k);
+    return o.map(function(x){return ("0"+x.toString(16)).slice(-2)}).join("");
+  }
+  function dec(h){
+    try{
+      if(!/^[0-9a-f]{6,}$/.test(h)||h.length%2)return null;
+      var a=[];for(var i=0;i<h.length;i+=2)a.push(parseInt(h.substr(i,2),16));
+      var k=a[0], b=new Uint8Array(a.slice(1).map(function(x){return x^k}));
+      var s=new TextDecoder().decode(b), p=s.split("\n");
+      if(p.length===2){
+        var nm=p[0].split("|"), ix=p[1].split(",").map(Number);
+        if(nm.length<3||ix.length!==nm.length)return null;
+        if(ix.some(function(x){return !(x>=0&&x<nm.length)}))return null;
+        return {tipo:"g",nomes:nm,idx:ix};
+      }
+      var q=s.split("|");
+      return q.length===2?{tipo:"i",de:q[0],para:q[1]}:null;
+    }catch(e){return null}
+  }
+
+  function renderChips(){
+    var c=$("chips"); c.innerHTML="";
+    nomes.forEach(function(n,i){
+      var d=document.createElement("div"); d.className="chip";
+      var s=document.createElement("span"); s.textContent=n;
+      var b=document.createElement("button"); b.textContent="×"; b.setAttribute("aria-label","Remover "+n);
+      b.onclick=function(){nomes.splice(i,1);renderChips()};
+      d.appendChild(s); d.appendChild(b); c.appendChild(d);
+    });
+    $("sortear").disabled=nomes.length<3;
+    $("msg").textContent=nomes.length<3?"Adicione pelo menos 3 pessoas.":nomes.length+" participantes.";
+  }
+  function add(){
+    var v=$("nome").value.replace(/[|\n,]/g,"").trim();
+    if(!v)return;
+    if(nomes.some(function(n){return n.toLowerCase()===v.toLowerCase()})){
+      $("msg").textContent="Esse nome já está na lista. Use um sobrenome ou apelido para diferenciar.";return;
+    }
+    nomes.push(v); $("nome").value=""; renderChips(); $("nome").focus();
+  }
+
+  function sortear(){
+    var n=nomes.length, p, ok;
+    do{
+      p=[];for(var i=0;i<n;i++)p.push(i);
+      for(var i2=n-1;i2>0;i2--){var j=Math.floor(Math.random()*(i2+1));var t=p[i2];p[i2]=p[j];p[j]=t}
+      ok=p.every(function(d,i){return d!==i});
+    }while(!ok);
+    lastN=nomes.slice(); lastP=p;
+    ultimoUrl=BASE+"#"+enc(lastN.join("|")+"\n"+p.join(","));
+    $("url").value=ultimoUrl; $("cmsg").textContent=""; $("plist").innerHTML=""; $("gerarInd").classList.remove("hidden");
+    $("zap").href="https://wa.me/?text="+encodeURIComponent("Amigo Chocolate 🍫 Abra o link, escolha o seu nome e veja quem você tirou (sem cadastro). Escolha só o seu nome e não conta pra ninguém: "+ultimoUrl);
+    show("link");
+  }
+
+  function copiarTexto(texto,btn){
+    var rot=btn.textContent;
+    function fim(okk){btn.textContent=okk?"Copiado ✓":"Copie manualmente";if(!okk)$("cmsg").textContent=texto;setTimeout(function(){btn.textContent=rot},2000)}
+    function fallback(){try{var t=document.createElement("textarea");t.value=texto;t.style.position="fixed";t.style.opacity="0";document.body.appendChild(t);t.select();var r=document.execCommand("copy");document.body.removeChild(t);fim(r)}catch(e){fim(false)}}
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(texto).then(function(){fim(true)},fallback)}else fallback();
+  }
+
+  function individuais(){
+    var c=$("plist"); c.innerHTML=""; $("gerarInd").classList.add("hidden");
+    lastN.forEach(function(n,i){
+      var url=BASE+"#"+enc(n+"|"+lastN[lastP[i]]);
+      var r=document.createElement("div"); r.className="person";
+      var s=document.createElement("strong"); s.textContent=n;
+      var a=document.createElement("div"); a.className="acts";
+      var b=document.createElement("button"); b.className="ghost"; b.textContent="Copiar";
+      b.onclick=function(){copiarTexto(url,b)};
+      var w=document.createElement("a"); w.className="btn"; w.textContent="WhatsApp"; w.target="_blank"; w.rel="noopener";
+      w.href="https://wa.me/?text="+encodeURIComponent("Oi, "+n+"! Esse é o seu link do Amigo Chocolate 🍫 Abra para ver quem você tirou e não conta pra ninguém: "+url);
+      a.appendChild(b); a.appendChild(w); r.appendChild(s); r.appendChild(a); c.appendChild(r);
+    });
+  }
+
+  function renderNames(){
+    var c=$("names"); c.innerHTML="";
+    jogo.nomes.forEach(function(n,i){
+      var b=document.createElement("button"); b.textContent=n;
+      b.onclick=function(){atual=i;$("cnome").textContent=n;show("confirm")};
+      c.appendChild(b);
+    });
+  }
+  function mostrar(i){
+    $("rnome").textContent=jogo.nomes[i]; $("rres").textContent=jogo.nomes[jogo.idx[i]]; show("reveal");
+  }
+  function telaGrupo(){
+    if(travado!==null){$("lnome").textContent=jogo.nomes[travado];show("locked")}
+    else{renderNames();show("pick")}
+  }
+
+  function route(){
+    var h=location.hash.replace("#","");
+    if(h.length>0){
+      var d=dec(h);
+      if(!d){show("bad");return}
+      if(d.tipo==="i"){
+        $("ihello").textContent="Olá, "+d.de+"! 🍫";
+        $("inome").textContent=""; $("ires").classList.add("hidden"); $("iask").classList.remove("hidden");
+        $("iver").onclick=function(){$("inome").textContent=d.para;$("iask").classList.add("hidden");$("ires").classList.remove("hidden")};
+        $("iesc").onclick=function(){$("inome").textContent="";$("ires").classList.add("hidden");$("iask").classList.remove("hidden")};
+        show("ind");return;
+      }
+      jogo=d; chave="ac-"+h; travado=null;
+      try{var v=localStorage.getItem(chave);if(v!==null){var x=Number(v);if(x>=0&&x<d.nomes.length)travado=x}}catch(e){}
+      telaGrupo();
+    }else{
+      renderChips(); show(ultimoUrl?"link":"setup");
+    }
+  }
+
+  $("add").onclick=add;
+  $("nome").addEventListener("keydown",function(e){if(e.key==="Enter")add()});
+  $("sortear").onclick=sortear;
+  $("copiar").onclick=function(){copiarTexto(ultimoUrl,$("copiar"))};
+  $("gerarInd").onclick=individuais;
+  $("novo").onclick=function(){nomes=[];ultimoUrl="";lastN=[];lastP=[];renderChips();show("setup")};
+  $("nao").onclick=function(){show("pick")};
+  $("sim").onclick=function(){
+    travado=atual; try{localStorage.setItem(chave,String(atual))}catch(e){}
+    mostrar(atual);
+  };
+  $("lver").onclick=function(){mostrar(travado)};
+  $("esconder").onclick=function(){$("rres").textContent="";telaGrupo()};
+  window.addEventListener("hashchange",route);
+  route();
+})();
+</script>
+</body>
+</html>
